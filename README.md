@@ -15,7 +15,7 @@ A zero-friction, offline-first shared expense tracker (Tricount analog) that set
 * **Framework:** Next.js 16+ (App Router, Turbopack, REST Route Handlers) + React 19+ & TypeScript (`strict`)
 * **UI:** Tailwind CSS v4, `shadcn/ui`, `lucide-react`, Zustand v5, TanStack Query v5, Dexie.js v4
 * **Validation & Database:** Zod v4, PostgreSQL, Drizzle ORM
-* **Testing:** Vitest v5 (primary unit/integration) + **Moli** (`moli serve --layout` over CDP for fast local E2E) + Playwright Chromium (rare final `360px`/PWA verification)
+* **Testing:** Vitest v5 (primary unit/integration) + **Moli** (`moli serve --layout` over CDP for fast local E2E) + Playwright Chromium (CI smoke and local desktop + `360px`)
 
 Codebase layers (see [AGENTS.md](AGENTS.md) for strict dependency boundaries):
 * `src/core/` — Pure domain types, ISO 4217 currency metadata, fixed-point FX, safe math parser, remainder distribution, debt simplification, and Zod v4 schemas (zero framework/DB imports).
@@ -48,8 +48,12 @@ npm run test           # Vitest unit tests
 npm run check          # All static checks + unit tests
 npm run build          # Production Next.js build
 npm run test:e2e:moli  # Fast local E2E via Moli (requires `moli serve --layout` on :9222)
-npm run test:e2e       # Playwright Chromium E2E (final desktop + 360px mobile pass)
+npm run test:e2e       # Playwright Chromium E2E (desktop + 360px; also the CI smoke job)
 ```
+
+Requires **Node.js 22**. The Git repository uses object format **SHA-256** (`git rev-parse --show-object-format`). GitHub Actions must check it out with `actions/checkout` v6.0.3 or newer. `actions/checkout@v4` initializes a SHA-1 repo, then `git fetch` of the 64-character pull-request merge commit fails with `fatal: couldn't find remote ref`.
+
+CI (`.github/workflows/ci.yml`) runs `npm run check`, `npm run build`, and Chromium `npm run test:e2e` in parallel and cancels a superseded run on the same ref. Local PostgreSQL stays in `docker-compose.yml`. CI does not start it: `/api/health` returns `db: "unconfigured"` when `DATABASE_URL` is unset. Add the database service to CI only when a test executes SQL.
 
 #### Local E2E with Moli (Optional Fast Headless Browser)
 Install the [`lexmount/moli`](https://github.com/lexmount/moli) binary, start it with on-demand layout enabled, and run E2E specs over CDP:

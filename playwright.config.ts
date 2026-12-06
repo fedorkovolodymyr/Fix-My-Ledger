@@ -28,7 +28,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev -- --port 3000",
+    // In CI the build step runs before this job step, so `next start` is correct.
+    // Locally, `next dev` is preferred for fast iteration.
+    command: process.env.CI ? "npm start -- --port 3000" : "npm run dev -- --port 3000",
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

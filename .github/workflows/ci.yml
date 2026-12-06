@@ -6,18 +6,73 @@ on:
   pull_request:
     branches: [main]
 
+# A new push replaces the previous run on the same ref instead of queueing behind it.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# This repo is Git object-format SHA-256.
+# checkout@v4 runs plain `git init` (SHA-1) — fetching the 64-char PR merge commit
+# then fails: "fatal: couldn't find remote ref <sha>".
+# checkout v6.0.3+ passes --object-format=sha256 to git init. GIT_DEFAULT_HASH
+# guards any action that forgets the flag. Never downgrade checkout below v6.0.3.
+env:
+  GIT_DEFAULT_HASH: sha256
+
 jobs:
   verify:
+    name: Typecheck, lint, test, build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run test
+      - run: npm run check
       - run: npm run build
+
+  e2e:
+    name: Playwright Chromium smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fix_my_ledger
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fix_my_ledger"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fix_my_ledger
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      # Build first so the webServer starts the production binary, not dev mode.
+      # Production startup is deterministic and skips the compilation overhead that
+      # can cause the webServer ready-URL check to time out in CI.
+      - run: npm run build
+      - run: npm run test:e2e
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000

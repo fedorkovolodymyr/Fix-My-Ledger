@@ -20,7 +20,7 @@ Before executing any task, planning features, or modifying files, you **MUST** r
 * **State & Data Fetching:** Zustand v5 (ephemeral client UI state), TanStack Query v5 (server cache, optimistic updates, retry), Dexie.js v4 (IndexedDB for offline persistence & mutation queue).
 * **Validation & Naming:** Zod v4 (shared schemas in `core/validators/`, preferring top-level `z.uuid()`, `z.url()`, `z.iso.datetime()`). Use `camelCase` in TypeScript and JSON API payloads, and `snake_case` in PostgreSQL columns.
 * **Database & ORM:** PostgreSQL + Drizzle ORM (`0.45+`, isolated behind `services/repositories/` so drivers remain swappable).
-* **Testing:** Vitest v5 (primary unit, integration, and component tests) + **Moli** (`moli serve --layout` over CDP via `e2e/test.ts` for fast local E2E runs) + Playwright Chromium/WebKit (rare final cross-browser/PWA verification).
+* **Testing:** Vitest v5 (primary unit, integration, and component tests) + **Moli** (`moli serve --layout` over CDP via `e2e/test.ts` for fast local E2E runs) + Playwright Chromium (CI smoke and local `npm run test:e2e`) + WebKit only for final PWA/cross-browser sign-off.
 
 ---
 
@@ -101,7 +101,27 @@ When assigned a task, execute in this exact sequence:
 3. **Implement Modularly:** Write small, single-responsibility files (`< 200 lines` per component/module where practical). Extract complex UI logic into custom hooks (`useSplitCalculator`, `useGroupBalance`).
 4. **Verify Quality, Invariants & Responsiveness:**
    * **Primary Tests (Vitest v5):** Write comprehensive Vitest unit and integration tests for all `core/` algorithms, Zod v4 schemas, repository/API invariants, and edge cases (penny remainders, 0-decimal currencies like JPY, large amounts like `1,000,000.00`, multi-payer splits, `TRANSFER`/`INCOME` balance invariants, invalid math expressions).
-   * **E2E Tests (Moli-Compatible Playwright):** Write lean E2E specs in `e2e/*.spec.ts` importing `{ expect, test } from "./test"` (never directly from `@playwright/test`) so they run identically against **Moli** (`moli serve --layout` via `MOLI_CDP_URL`, `npm run test:e2e:moli`) and bundled Chromium (`npm run test:e2e`). Avoid Chromium-only APIs/CDPSession hacks and keep each test self-contained on standard `page`/`request` fixtures.
-   * **UI & Viewport Checks:** Verify long participant names (`truncate` / wrapping), `0.00` balances, empty states, offline states, and `360px` mobile viewports (`scrollWidth <= clientWidth`). Reserve heavy Chromium/WebKit runs (`npm run test:e2e`) for final phase verification, not routine per-edit checks.
+   * **E2E Tests (Moli-Compatible Playwright):** Write lean E2E specs in `e2e/*.spec.ts` importing `{ expect, test } from "./test"` (never directly from `@playwright/test`) so they run identically against **Moli** (`moli serve --layout` via `MOLI_CDP_URL`, `npm run test:e2e:moli`), bundled Chromium (`npm run test:e2e`), and the CI Chromium smoke job. Avoid Chromium-only APIs/CDPSession hacks and keep each test self-contained on standard `page`/`request` fixtures.
+   * **UI & Viewport Checks:** Verify long participant names (`truncate` / wrapping), `0.00` balances, empty states, offline states, and `360px` mobile viewports (`scrollWidth <= clientWidth`). Keep per-PR E2E to that lean Chromium smoke. Reserve WebKit and PWA/offline passes for final phase verification.
+   * **CI Checkout:** This repository is Git object-format **SHA-256**. `.github/workflows/ci.yml` must use `actions/checkout` **v6.0.3 or newer** (pinned at v7.0.1) and keep `GIT_DEFAULT_HASH=sha256`. The `e2e` job includes a PostgreSQL 17 service container so `DATABASE_URL` is available.
    * Run typecheck, linter, formatting check, Vitest suite, and build before reporting completion.
 5. **Log Progress:** Append a concise summary of created/modified modules and verified checks to `docs/PROGRESS.md`.
+6. **Ship via Pull Request:** All changes go through PRs — never push directly to `main`. Use `gh pr create --fill --base main`. Branch names follow `type/short-slug` (e.g. `feat/`, `fix/`, `ci/`). Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/). Merge with `gh pr merge --squash --delete-branch` after CI passes.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

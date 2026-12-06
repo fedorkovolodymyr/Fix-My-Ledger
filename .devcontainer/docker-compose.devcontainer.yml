@@ -1,0 +1,21 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm
+    volumes:
+      - ..:/workspace:cached
+      # Persist node_modules inside the container to avoid cross-OS permission issues.
+      - node_modules:/workspace/node_modules
+    # Keep the container alive while VS Code / Cursor attaches to it.
+    command: sleep infinity
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/fix_my_ledger
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Referenced here so Docker Compose includes it in the devcontainer network.
+  # All settings (image, healthcheck, volume) come from docker-compose.yml.
+  postgres: {}
+
+volumes:
+  node_modules:

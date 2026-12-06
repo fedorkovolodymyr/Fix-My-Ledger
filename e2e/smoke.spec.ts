@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("home page renders cleanly with zero horizontal overflow", async ({ page }) => {
   await page.goto("/");

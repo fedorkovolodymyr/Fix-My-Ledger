@@ -1,10 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
+const IS_CDP = Boolean(process.env.MOLI_CDP_URL ?? process.env.PLAYWRIGHT_CDP_URL);
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  fullyParallel: !IS_CDP,
+  workers: IS_CDP ? 1 : undefined,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",

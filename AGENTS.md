@@ -20,7 +20,7 @@ Before executing any task, planning features, or modifying files, you **MUST** r
 * **State & Data Fetching:** Zustand v5 (ephemeral client UI state), TanStack Query v5 (server cache, optimistic updates, retry), Dexie.js v4 (IndexedDB for offline persistence & mutation queue).
 * **Validation & Naming:** Zod v4 (shared schemas in `core/validators/`, preferring top-level `z.uuid()`, `z.url()`, `z.iso.datetime()`). Use `camelCase` in TypeScript and JSON API payloads, and `snake_case` in PostgreSQL columns.
 * **Database & ORM:** PostgreSQL + Drizzle ORM (`0.45+`, isolated behind `services/repositories/` so drivers remain swappable).
-* **Testing:** Vitest v5 (unit & integration tests) + Playwright (mobile/desktop E2E & `360px` layout verification; optionally paired with **Lightpanda** or **Obscura** over CDP for ultra-fast headless functional runs).
+* **Testing:** Vitest v5 (primary unit, integration, and component tests) + **Moli** (`moli serve --layout` over CDP via `e2e/test.ts` for fast local E2E runs) + Playwright Chromium/WebKit (rare final cross-browser/PWA verification).
 
 ---
 
@@ -100,7 +100,8 @@ When assigned a task, execute in this exact sequence:
 2. **Contract First:** Define TypeScript types, repository interfaces, and Zod schemas in `core/` and `services/interfaces/` before writing implementation code.
 3. **Implement Modularly:** Write small, single-responsibility files (`< 200 lines` per component/module where practical). Extract complex UI logic into custom hooks (`useSplitCalculator`, `useGroupBalance`).
 4. **Verify Quality, Invariants & Responsiveness:**
-   * Write Vitest unit tests for all `core/` algorithms and edge cases (penny remainders, 0-decimal currencies like JPY, large amounts like `1,000,000.00`, multi-payer splits, `TRANSFER`/`INCOME` balance invariants, invalid math expressions).
-   * Check UI behavior with long participant names (`truncate` / wrapping), `0.00` balances, empty states, offline states, and `360px` mobile viewports.
-   * Run typecheck, linter, unit/integration tests, and build before reporting completion.
+   * **Primary Tests (Vitest v5):** Write comprehensive Vitest unit and integration tests for all `core/` algorithms, Zod v4 schemas, repository/API invariants, and edge cases (penny remainders, 0-decimal currencies like JPY, large amounts like `1,000,000.00`, multi-payer splits, `TRANSFER`/`INCOME` balance invariants, invalid math expressions).
+   * **E2E Tests (Moli-Compatible Playwright):** Write lean E2E specs in `e2e/*.spec.ts` importing `{ expect, test } from "./test"` (never directly from `@playwright/test`) so they run identically against **Moli** (`moli serve --layout` via `MOLI_CDP_URL`, `npm run test:e2e:moli`) and bundled Chromium (`npm run test:e2e`). Avoid Chromium-only APIs/CDPSession hacks and keep each test self-contained on standard `page`/`request` fixtures.
+   * **UI & Viewport Checks:** Verify long participant names (`truncate` / wrapping), `0.00` balances, empty states, offline states, and `360px` mobile viewports (`scrollWidth <= clientWidth`). Reserve heavy Chromium/WebKit runs (`npm run test:e2e`) for final phase verification, not routine per-edit checks.
+   * Run typecheck, linter, formatting check, Vitest suite, and build before reporting completion.
 5. **Log Progress:** Append a concise summary of created/modified modules and verified checks to `docs/PROGRESS.md`.

@@ -15,7 +15,7 @@ A zero-friction, offline-first shared expense tracker (Tricount analog) that set
 * **Framework:** Next.js 16+ (App Router, Turbopack, REST Route Handlers) + React 19+ & TypeScript (`strict`)
 * **UI:** Tailwind CSS v4, `shadcn/ui`, `lucide-react`, Zustand v5, TanStack Query v5, Dexie.js v4
 * **Validation & Database:** Zod v4, PostgreSQL, Drizzle ORM
-* **Testing:** Vitest v5 (unit/integration) + Playwright (E2E & `360px` layout verification; Lightpanda/Obscura over CDP for fast headless functional runs)
+* **Testing:** Vitest v5 (primary unit/integration) + **Moli** (`moli serve --layout` over CDP for fast local E2E) + Playwright Chromium (rare final `360px`/PWA verification)
 
 Codebase layers (see [AGENTS.md](AGENTS.md) for strict dependency boundaries):
 * `src/core/` — Pure domain types, ISO 4217 currency metadata, fixed-point FX, safe math parser, remainder distribution, debt simplification, and Zod v4 schemas (zero framework/DB imports).
@@ -47,7 +47,15 @@ npm run format:check   # Prettier + Tailwind class sorting
 npm run test           # Vitest unit tests
 npm run check          # All static checks + unit tests
 npm run build          # Production Next.js build
-npm run test:e2e       # Playwright E2E (desktop + 360px mobile)
+npm run test:e2e:moli  # Fast local E2E via Moli (requires `moli serve --layout` on :9222)
+npm run test:e2e       # Playwright Chromium E2E (final desktop + 360px mobile pass)
+```
+
+#### Local E2E with Moli (Optional Fast Headless Browser)
+Install the [`lexmount/moli`](https://github.com/lexmount/moli) binary, start it with on-demand layout enabled, and run E2E specs over CDP:
+```bash
+moli serve --layout --port 9222
+npm run test:e2e:moli
 ```
 
 ## Documentation

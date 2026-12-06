@@ -2,7 +2,7 @@
 
 A zero-friction, offline-first shared expense tracker (Tricount analog) that settles group bills and answers **"who owes whom"** with strict fixed-point financial precision.
 
-> **Project Status:** Specification & architecture finalized (pre-Phase 1). Application source scaffolding starts in Phase 1 (see [docs/SPEC.md](docs/SPEC.md)).
+> **Project Status:** Project initialized (Phase 0 complete: Next.js 16, strict TypeScript, Tailwind CSS v4, ESLint, Prettier, Vitest, Playwright, Drizzle + PostgreSQL local setup). Domain implementation begins in Phase 1 (see [docs/SPEC.md](docs/SPEC.md)).
 
 ## Key Features
 * **Zero-Friction Onboarding:** Create a group, share an invite link, and claim a participant profile via an `HttpOnly` device claim cookie—no account registration required.
@@ -12,23 +12,45 @@ A zero-friction, offline-first shared expense tracker (Tricount analog) that set
 * **Offline-First & Mobile-First:** Responsive mobile-first UI (`360px+`) backed by TanStack Query and a Dexie.js IndexedDB cache/mutation queue with `idempotencyKey` deduplication and optimistic locking.
 
 ## Tech Stack & Architecture
-* **Framework:** Next.js 16+ (App Router, Turbopack, REST Route Handlers) + React 19+ & TypeScript 5.5+ (`strict`)
+* **Framework:** Next.js 16+ (App Router, Turbopack, REST Route Handlers) + React 19+ & TypeScript (`strict`)
 * **UI:** Tailwind CSS v4, `shadcn/ui`, `lucide-react`, Zustand v5, TanStack Query v5, Dexie.js v4
-* **Validation & Database:** Zod v4, PostgreSQL, Drizzle ORM `0.45+`
+* **Validation & Database:** Zod v4, PostgreSQL, Drizzle ORM
 * **Testing:** Vitest v5 (unit/integration) + Playwright (E2E & `360px` layout verification; Lightpanda/Obscura over CDP for fast headless functional runs)
 
 Codebase layers (see [AGENTS.md](AGENTS.md) for strict dependency boundaries):
-* `src/core/` — Pure domain types, ISO 4217 currency metadata, fixed-point FX, safe math parser, remainder distribution, debt simplification, and Zod schemas (zero framework/DB imports).
+* `src/core/` — Pure domain types, ISO 4217 currency metadata, fixed-point FX, safe math parser, remainder distribution, debt simplification, and Zod v4 schemas (zero framework/DB imports).
 * `src/services/` — Repository/provider interfaces, Drizzle adapters, IndexedDB storage, and composition container.
 * `src/features/` — Self-contained UI modules (`groups`, `transactions`, `balances`).
 * `src/shared/` — Design system primitives, responsive shells, and formatters.
 * `src/app/` — Next.js App Router pages and thin REST Route Handlers (`/api/**`).
 
-## Planned Environment Variables
-When Phase 1 scaffolding is initialized, local development will require:
-* `DATABASE_URL` — PostgreSQL connection string.
-* `FX_API_KEY` *(optional)* — API key if an authenticated external FX rate provider is configured for `ICurrencyProvider`.
+## Local Development
+
+### 1. Environment & Database
+```bash
+cp .env.example .env
+docker compose up -d
+```
+
+### 2. Install & Run
+```bash
+npm install
+npm run dev
+```
+App runs at `http://localhost:3000` (health check at `http://localhost:3000/api/health`).
+
+### 3. Checks & Testing
+```bash
+npm run typecheck      # TypeScript strict check
+npm run lint           # ESLint (Next.js 16 + layer boundaries)
+npm run format:check   # Prettier + Tailwind class sorting
+npm run test           # Vitest unit tests
+npm run check          # All static checks + unit tests
+npm run build          # Production Next.js build
+npm run test:e2e       # Playwright E2E (desktop + 360px mobile)
+```
 
 ## Documentation
 * [docs/SPEC.md](docs/SPEC.md) — Full domain model, PostgreSQL schema, financial invariants, algorithms, API contract, and phased roadmap.
 * [AGENTS.md](AGENTS.md) — Architecture boundaries, financial precision guardrails, UI/UX standards, and engineering workflow.
+* [docs/PROGRESS.md](docs/PROGRESS.md) — Completed phases and verified checks log.

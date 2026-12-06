@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A new push replaces the previous run on the same ref instead of queueing behind it.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# This repo is Git object-format SHA-256.
+# checkout@v4 runs plain `git init` (SHA-1) — fetching the 64-char PR merge commit
+# then fails: "fatal: couldn't find remote ref <sha>".
+# checkout v6.0.3+ passes --object-format=sha256 to git init. GIT_DEFAULT_HASH
+# guards any action that forgets the flag. Never downgrade checkout below v6.0.3.
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  verify:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build

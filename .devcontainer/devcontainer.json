@@ -1,0 +1,47 @@
+{
+  "name": "Fix-My-Ledger",
+  "dockerComposeFile": ["../docker-compose.yml", "docker-compose.devcontainer.yml"],
+  "service": "app",
+  "workspaceFolder": "/workspace",
+
+  // VS Code / Cursor extensions installed automatically inside the container.
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "ms-playwright.playwright",
+        "drizzle-team.drizzle-vscode",
+        "eamodio.gitlens",
+        "streetsidesoftware.code-spell-checker"
+      ],
+      "settings": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit"
+        },
+        "typescript.tsdk": "node_modules/typescript/lib"
+      }
+    }
+  },
+
+  // Forward the Next.js dev server and PostgreSQL ports.
+  "forwardPorts": [3000, 5432],
+  "portsAttributes": {
+    "3000": { "label": "Next.js dev", "onAutoForward": "notify" },
+    "5432": { "label": "PostgreSQL", "onAutoForward": "silent" }
+  },
+
+  // Write the DATABASE_URL into the container shell so `npm run dev` and
+  // Drizzle Kit commands work without manual env setup.
+  "remoteEnv": {
+    "DATABASE_URL": "postgresql://postgres:postgres@postgres:5432/fix_my_ledger"
+  },
+
+  // Install dependencies and run DB migrations on first container start.
+  "postCreateCommand": "npm ci && npm run db:push",
+
+  "remoteUser": "node"
+}
